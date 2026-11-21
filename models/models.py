@@ -22,8 +22,5 @@ class User(Base):
     first_name = Column(String)  # Adds a first name column that stores strings
     last_name = Column(String)  # Adds a last name column that stores strings
 
-    # Security and access control
-    password = Column(Integer)  # Password column as a string of characters
-
 
  
