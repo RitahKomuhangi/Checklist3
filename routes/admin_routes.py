@@ -1,15 +1,14 @@
 from fastapi import APIRouter, HTTPException, Depends, Body, Form, Request # Imports APIRouter to create a modular group of API Routes, HTTPException for raising HTTP error responses
 from sqlalchemy.orm import Session # Imports SQLAlchemy ORM database Session class for querying data
 from database.database import get_db, engine, Base # Imports database configurations & dependency function to provide a database session for each request
-from crud.operations import AdminUserCRUD, UserCRUD # Imports CRUD operations for database interaction
-from schemas.schemas import CreateUser, ReadUser, AdminUser, Create_AdminUser, Read_Adminuser # Imports schema models for request validation and response serialization
+from crud.operations import AdminUserCRUD # Imports CRUD operations for database interaction
+from schemas.schemas import AdminUser, Create_AdminUser, Read_Adminuser # Imports schema models for request validation and response serialization
 from typing import List # Imports typing for Type hinting support
 
 # Initializes CRUD operation classes
 Base.metadata.create_all(bind=engine) # Creates all database tables based on the models if not yet present
 router = APIRouter() # Router configuration for administrative endpoints
 
-ucrud = UserCRUD() # Initializes UserCRUD class instance to perform DB Operations
 acrud = AdminUserCRUD() # Initializes AdminUserCRUD class instance to perform DB Operations
 
 # ADMIN USER ROUTES
