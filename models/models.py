@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, JSON, Text, Boolean, DateTime, ForeignKey # Defines columns and their data types in the database table
+from sqlalchemy import Column, Integer, String, Float, JSON, Text, Boolean, DateTime, ForeignKey, LargeBinary # Defines columns and their data types in the database table
 from sqlalchemy.orm import relationship  # Used to define relationships between ORM models 
 from database.database import Base  # Imports the declarative base from the database module
 from typing import List, Optional 
@@ -21,6 +21,8 @@ class User(Base):
     id = Column(Integer, primary_key=True, index=True) # Primary Key marks the id column as a unique identifier while index.
     first_name = Column(String)  # Adds a first name column that stores strings
     last_name = Column(String)  # Adds a last name column that stores strings
+    face_image = Column(LargeBinary, nullable=True)  # Stores saved face image bytes in the database
+
 
 
  

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends, Body, Form, Request # Imports APIRouter to create a modular group of API Routes, HTTPException for raising HTTP error responses
 from sqlalchemy.orm import Session # Imports SQLAlchemy ORM database Session class for querying data
 from database.database import get_db, engine, Base # Imports database configurations & dependency function to provide a database session for each request
-from crud.operations import UserCRUD # Imports CRUD operations for database interaction
+from crud.user_operations import UserCRUD # Imports CRUD operations for database interaction
 from schemas.schemas import CreateUser, ReadUser # Imports schema models for request validation and response serialization
 from typing import List # Imports typing for Type hinting support
 
