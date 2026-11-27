@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ryder's Checklist - Admin</title>
+
+    <!-- Bootstrap CSS Loader For Responsive Styling & Layout -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap CSS For Loading Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Custom CSS File in 'static' Folder -->
+    <link rel="stylesheet" href="/static/styles.css">
+
+    <!-- Site Favicon Displayed In The Browser Tab -->
+    <link href="/static/favicon.png" rel="icon">
+</head>
+
+<body>
+    <!-- Alert Map -->
+    {% set alert_map = {
+        "season_created":   {"class": "success", "text": "Season added successfully!"},
+        "season_updated":   {"class": "info", "text": "Season updated successfully!"},
+        "season_deleted":   {"class": "warning", "text": "Season deleted successfully!"},
+        "season_exists":    {"class": "danger", "text": "Season already exists!"},
+        "season_notfound":  {"class": "dark", "text": "Season not found."},
+        "day_created":      {"class": "success", "text": "Time of Day added successfully!"},
+        "day_updated":      {"class": "info", "text": "Time of Day updated successfully!"},
+        "day_deleted":      {"class": "warning", "text": "Time of Day deleted successfully!"},
+        "day_exists":       {"class": "danger", "text": "Time of Day already exists!"},
+        "day_notfound":     {"class": "dark", "text": "Time of Day not found."},
+        "activity_created": {"class": "success", "text": "Activity added successfully!"},
+        "activity_updated": {"class": "info", "text": "Activity updated successfully!"},
+        "activity_deleted": {"class": "warning", "text": "Activity deleted successfully!"},
+        "activity_exists":  {"class": "danger", "text": "Activity already exists under this Season and Time of Day!"},
+        "activity_notfound":{"class": "dark", "text": "Activity not found."},
+    } %}
+
+    <style>
+        body {
+            background-image: url(/static/BG3.jpg);
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-position: center;
+            background-attachment: fixed;
+            opacity: 90%;
+        }
+
+        .main {
+            width: 90%;
+            max-width: 1400px;
+            height: 90vh;
+            margin: 60px auto;
+            border-radius: 20px;
+            background-color: #222222;
+            overflow-y: auto;
+            overflow-x: hidden;
+            opacity: 0.9;
+        }
+    </style>
+
+<!-- Main Wrapper -->
+<main class="main">
+    <!-- Bootstrap Alerts -->
+    <div class="fixed-top">
+        <div class="row justify-content-center align-items-center">
+            {% if msg in alert_map %}
+                <div class="alert alert-{{ alert_map[msg].class }} alert-dismissible fade show shadow-sm" role="alert" style="min-width: 320px;">
+                    {{ alert_map[msg].text }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endif %}
+
+            {% if success %}
+                <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert" style="min-width: 320px;">
+                    {{ success }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Modal Triggered By Signout Button -->
+    <div class="container mt-3">
+        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#signoutModal">Signout</button>
+    </div>
+
+    <!-- Title Placement -->
+    <div class="container mt-3 text-center text-primary">
+        <h3><strong>Ryder's Checklist</strong></h3>
+    </div>
+
+    <!-- Seasons, Time of Day, Activities -->
+    <div class="container mt-3">
+        <div class="row g-4 justify-content-center">
+
+            <!-- Seasons Widget -->
+            <div class="col-sm-6 col-md-4">
+                <div class="card text-center border-primary shadow-sm h-100" role="button"
+                     data-bs-toggle="modal" data-bs-target="#seasonModal">
+                    <div class="card-body">
+                        <h5 class="card-title text-primary">Seasons</h5>
+                        <p class="card-text">Manage Seasons.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Time of Day Widget-->
+            <div class="col-sm-6 col-md-4">
+                <div class="card text-center border-primary shadow-sm h-100" role="button"
+                     data-bs-toggle="modal" data-bs-target="#dayModal">
+                    <div class="card-body">
+                        <h5 class="card-title text-primary">Time of Day</h5>
+                        <p class="card-text">Manage Time of Day.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Activities Widget -->
+            <div class="col-sm-6 col-md-4">
+                <div class="card text-center border-primary shadow-sm h-100" role="button"
+                     data-bs-toggle="modal" data-bs-target="#activityModal">
+                    <div class="card-body">
+                        <h5 class="card-title text-primary">Activities</h5>
+                        <p class="card-text">Manage Activities.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Hierarchy Accordion: Season -> Time of Day -> Activities -->
+    <div class="container mt-4 mb-4">
+        <div class="accordion" id="accordionSeasons">
+            {% for season_name, days_map in grouped.items() %}
+                {% set s_idx = loop.index %}
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="season-heading-{{ s_idx }}">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                data-bs-target="#season-collapse-{{ s_idx }}" aria-expanded="false"
+                                aria-controls="season-collapse-{{ s_idx }}">
+                            {{ season_name }}
+                        </button>
+                    </h2>
+
+                    <div id="season-collapse-{{ s_idx }}" class="accordion-collapse collapse"
+                         aria-labelledby="season-heading-{{ s_idx }}" data-bs-parent="#accordionSeasons">
+                        <div class="accordion-body">
+
+                            <!-- Loops through Time of Day under Season -->
+                            {% for day_name, day_data in days_map.items() %}
+                                {% set d_idx = loop.index %}
+                                <div class="mb-3 border rounded p-3 bg-light">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <div>
+                                            <h5 class="mb-0">{{ day_name }}</h5>
+                                            {% if day_data.description %}
+                                                <small class="text-muted">{{ day_data.description }}</small>
+                                            {% endif %}
+                                        </div>
+                                        <span class="badge bg-primary">{{ season_name }}</span>
+                                    </div>
+
+                                    <!-- Activities under this Time of Day -->
+                                    {% for activity in day_data.activities %}
+                                        {% set a_idx = loop.index %}
+                                        {% set target_id = "s" ~ s_idx ~ "-d" ~ d_idx ~ "-a" ~ a_idx ~ "-" ~ (activity.id or a_idx) %}
+                                        <div class="border-bottom pb-2 mb-2">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <strong>{{ activity.name }}</strong>
+                                                    <div>
+                                                        <small class="text-muted">Season: {{ season_name }} | Time of Day: {{ day_name }}</small>
+                                                    </div>
+                                                </div>
+
+                                                <div class="ms-3 d-flex gap-2">
+                                                    <!-- Edit Activity Button -->
+                                                    <button class="btn btn-sm btn-outline-primary" type="button"
+                                                            data-bs-toggle="collapse" data-bs-target="#edit-act-{{ target_id }}">
+                                                        Edit
+                                                    </button>
+
+                                                    <!-- Delete Activity Button -->
+                                                    <button class="btn btn-sm btn-outline-danger" type="button"
+                                                            data-bs-toggle="collapse" data-bs-target="#delete-act-{{ target_id }}">
+                                                        Delete
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <!-- Edit Activity Collapse Form -->
+                                            <div class="collapse mt-2" id="edit-act-{{ target_id }}">
+                                                <div class="card card-body border-primary">
+                                                    <form method="post" action="/UI/update-activity">
+                                                        <input type="hidden" name="original_name" value="{{ activity.name }}">
+                                                        <input type="hidden" name="original_season_name" value="{{ season_name }}">
+                                                        <input type="hidden" name="original_day_name" value="{{ day_name }}">
+
+                                                        <div class="mb-2">
+                                                            <label class="form-label">Activity Name</label>
+                                                            <input type="text" name="name" class="form-control" value="{{ activity.name }}" required>
+                                                        </div>
+
+                                                        <div class="mb-2">
+                                                            <label class="form-label">Season (Grandparent)</label>
+                                                            <input type="text" name="season_name" class="form-control" value="{{ season_name }}" required>
+                                                        </div>
+
+                                                        <div class="mb-2">
+                                                            <label class="form-label">Time of Day (Parent)</label>
+                                                            <input type="text" name="day_name" class="form-control" value="{{ day_name }}" required>
+                                                        </div>
+
+                                                        <div class="d-flex justify-content-end gap-2">
+                                                            <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                                            <button type="button" class="btn btn-sm btn-secondary"
+                                                                    data-bs-toggle="collapse" data-bs-target="#edit-act-{{ target_id }}">
+                                                                Cancel
+                                                            </button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+
+                                            <!-- Delete Activity Confirmation -->
+                                            <div class="collapse mt-2" id="delete-act-{{ target_id }}">
+                                                <div class="alert alert-danger p-2 mb-0">
+                                                    Confirm delete activity <strong>{{ activity.name }}</strong>?
+                                                    <form method="post" action="/UI/delete-activity" class="d-inline">
+                                                        <input type="hidden" name="name" value="{{ activity.name }}">
+                                                        <input type="hidden" name="season_name" value="{{ season_name }}">
+                                                        <input type="hidden" name="day_name" value="{{ day_name }}">
+                                                        <button type="submit" class="btn btn-sm btn-danger ms-2">Yes</button>
+                                                    </form>
+                                                    <button type="button" class="btn btn-sm btn-secondary"
+                                                            data-bs-toggle="collapse" data-bs-target="#delete-act-{{ target_id }}">
+                                                        Cancel
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% else %}
+                                        <p class="text-muted small mb-0">No activities listed for this time of day.</p>
+                                    {% endfor %}
+
+                                </div>
+                            {% endfor %}
+
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</main>
+
+<!-- Modals -->
+<!-- Exit Confirmation Modal -->
+<div class="modal fade" id="signoutModal" tabindex="-1" aria-labelledby="signoutModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm-down">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-center">
+                <h5 class="modal-title text-white" id="signoutModalLabel">You are about to signout. Proceed?</h5>
+            </div>
+            <div class="modal-footer bg-white">
+                <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="/admin/logout">
+                    <button type="submit" class="btn btn-danger">Yes, Signout</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Seasons Modal -->
+<div class="modal fade" id="seasonModal" tabindex="-1" aria-labelledby="seasonModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="seasonModalLabel">Seasons</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Creates New Season -->
+                <form method="post" action="/UI/season" class="row g-2 mb-3">
+                    <div class="col-md-9">
+                        <input type="text" name="name" class="form-control" placeholder="New Season Name (e.g., Winter)" required>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-primary w-100">Add</button>
+                    </div>
+                </form>
+
+                <hr>
+
+                <!-- List of Seasons -->
+                <div class="list-group">
+                    {% for season in seasons %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="ms-2 me-auto">
+                                    <div class="fw-bold">{{ season.name }}</div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-primary"
+                                            data-bs-toggle="collapse" data-bs-target="#edit-s-{{ season.id }}">
+                                        Edit
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger"
+                                            data-bs-toggle="collapse" data-bs-target="#delete-s-{{ season.id }}">
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Collapsible Delete Confirmation -->
+                            <div class="collapse mt-2" id="delete-s-{{ season.id }}">
+                                <div class="alert alert-danger p-2 mb-0">
+                                    <strong>Confirm:</strong> Delete <em>{{ season.name }}</em>?
+                                    <form method="post" action="/UI/delete-season" class="d-inline">
+                                        <input type="hidden" name="name" value="{{ season.name }}">
+                                        <button type="submit" class="btn btn-sm btn-danger ms-2">Yes</button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-secondary"
+                                            data-bs-toggle="collapse" data-bs-target="#delete-s-{{ season.id }}">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Collapsible Edit Form -->
+                            <div class="collapse mt-3" id="edit-s-{{ season.id }}">
+                                <form method="post" action="/UI/update-season" class="row g-2">
+                                    <input type="hidden" name="original_name" value="{{ season.name }}">
+                                    <div class="col-md-9">
+                                        <input type="text" name="name" class="form-control" value="{{ season.name }}" required>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button type="submit" class="btn btn-success w-100">Save</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Time of Day Modal -->
+<div class="modal fade" id="dayModal" tabindex="-1" aria-labelledby="dayModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="dayModalLabel">Time of Day</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Creates New Time of Day -->
+                <form method="post" action="/UI/day" class="row g-2 mb-3">
+                    <div class="col-md-4">
+                        <input type="text" name="name" class="form-control" placeholder="Time of Day (e.g., Morning)" required>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" name="season_name" class="form-control" placeholder="Season Name" required>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" name="description" class="form-control" placeholder="Description (optional)">
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary w-100">Add</button>
+                    </div>
+                </form>
+
+                <hr>
+
+                <!-- List of Time of Day Entries -->
+                <div class="list-group">
+                    {% for day in days %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="ms-2 me-auto">
+                                    <div class="fw-bold">{{ day.name }}</div>
+                                    <div class="text-primary small">Season: {{ day.season_name or (day.season.name if day.season else "") }}</div>
+                                    <small class="text-muted">{{ day.description or "No description" }}</small>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-primary"
+                                            data-bs-toggle="collapse" data-bs-target="#edit-d-{{ day.id }}">
+                                        Edit
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger"
+                                            data-bs-toggle="collapse" data-bs-target="#delete-d-{{ day.id }}">
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Collapsible Delete Confirmation -->
+                            <div class="collapse mt-2" id="delete-d-{{ day.id }}">
+                                <div class="alert alert-danger p-2 mb-0">
+                                    <strong>Confirm:</strong> Delete <em>{{ day.name }}</em>?
+                                    <form method="post" action="/UI/delete-day" class="d-inline">
+                                        <input type="hidden" name="name" value="{{ day.name }}">
+                                        <button type="submit" class="btn btn-sm btn-danger ms-2">Yes</button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-secondary"
+                                            data-bs-toggle="collapse" data-bs-target="#delete-d-{{ day.id }}">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Collapsible Edit Form -->
+                            <div class="collapse mt-3" id="edit-d-{{ day.id }}">
+                                <form method="post" action="/UI/update-day" class="row g-2">
+                                    <input type="hidden" name="original_name" value="{{ day.name }}">
+                                    <div class="col-md-4">
+                                        <input type="text" name="name" class="form-control" value="{{ day.name }}" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="text" name="season_name" class="form-control"
+                                               value="{{ day.season_name or (day.season.name if day.season else '') }}" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="text" name="description" class="form-control" value="{{ day.description or '' }}">
+                                    </div>
+                                    <div class="col-12">
+                                        <button type="submit" class="btn btn-success w-100">Save</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Activities Modal -->
+<div class="modal fade" id="activityModal" tabindex="-1" aria-labelledby="activityModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="activityModalLabel">Activities</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Creates New Activity -->
+                <form method="post" action="/UI/activity" class="row g-2 mb-3">
+                    <div class="col-md-4">
+                        <input type="text" name="name" class="form-control" placeholder="Activity Name" required>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" name="season_name" class="form-control" placeholder="Season Name" required>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" name="day_name" class="form-control" placeholder="Time of Day Name" required>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary w-100">Add</button>
+                    </div>
+                </form>
+
+                <hr>
+
+                <!-- List of Activities -->
+                <div class="list-group">
+                    {% for activity in activities %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="ms-2 me-auto">
+                                    <div class="fw-bold">{{ activity.name }}</div>
+                                    <small class="text-muted">
+                                        Season: {{ activity.season_name or (activity.season.name if activity.season else "") }} |
+                                        Time of Day: {{ activity.day_name or (activity.day.name if activity.day else "") }}
+                                    </small>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-primary"
+                                            data-bs-toggle="collapse" data-bs-target="#edit-a-{{ activity.id }}">
+                                        Edit
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger"
+                                            data-bs-toggle="collapse" data-bs-target="#delete-a-{{ activity.id }}">
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Collapsible Delete Confirmation -->
+                            <div class="collapse mt-2" id="delete-a-{{ activity.id }}">
+                                <div class="alert alert-danger p-2 mb-0">
+                                    <strong>Confirm:</strong> Delete <em>{{ activity.name }}</em>?
+                                    <form method="post" action="/UI/delete-activity" class="d-inline">
+                                        <input type="hidden" name="name" value="{{ activity.name }}">
+                                        <input type="hidden" name="season_name" value="{{ activity.season_name or (activity.season.name if activity.season else '') }}">
+                                        <input type="hidden" name="day_name" value="{{ activity.day_name or (activity.day.name if activity.day else '') }}">
+                                        <button type="submit" class="btn btn-sm btn-danger ms-2">Yes</button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-secondary"
+                                            data-bs-toggle="collapse" data-bs-target="#delete-a-{{ activity.id }}">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Collapsible Edit Form -->
+                            <div class="collapse mt-3" id="edit-a-{{ activity.id }}">
+                                <form method="post" action="/UI/update-activity" class="row g-2">
+                                    <input type="hidden" name="original_name" value="{{ activity.name }}">
+                                    <div class="col-md-4">
+                                        <input type="text" name="name" class="form-control" value="{{ activity.name }}" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="text" name="season_name" class="form-control"
+                                               value="{{ activity.season_name or (activity.season.name if activity.season else '') }}" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="text" name="day_name" class="form-control"
+                                               value="{{ activity.day_name or (activity.day.name if activity.day else '') }}" required>
+                                    </div>
+                                    <div class="col-12">
+                                        <button type="submit" class="btn btn-success w-100">Save</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
