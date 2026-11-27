@@ -51,7 +51,7 @@ class Day(Base):
         return self.season.name if self.season else None
    
     # Relationships
-    activities = relationship("Activity", back_populates="season", cascade="all, delete-orphan", single_parent=True) # Relationship back to the season
+    activities = relationship("Activity", back_populates="day", cascade="all, delete-orphan") # Relationship back to the season
     season = relationship("Season", back_populates="days") # Relationship with days
    
 # ORM Model representing a row in the "Activities" table
@@ -72,5 +72,6 @@ class Activity(Base):
         return self.day.name if self.day else None
 
     # Many-to-one relationships to parent category
-    days = relationship("Day", back_populates="season", cascade="all, delete-orphan", single_parent=True) # Relationship back to the season
-    season = relationship("Season", back_populates="days") # Relationship with days
+    season = relationship("Season", back_populates="activities") # Relationship back to the season
+    day = relationship("Day", back_populates="activities") # Relationship with days
+

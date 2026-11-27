@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request # Imports FastAPI class to create the main 
 from routes.admin_routes import router as admin_router # Imports Admin router instance from the admin_routes module and renames it as admin_router
 from routes.user_routes import router as user_router # Imports User router instance from the user_routes module and renames it as user_router
 from routes.vision_routes import router as vision_router # Imports Vision router instance from the vision_routes module and renames it as vision_router
+from routes.activity_routes import router as activity_router # Imports Activity router instance from the activity_routes module and renames it as activity_router
 from fastapi.templating import Jinja2Templates  # Imports Jinja2 template support
 from fastapi.staticfiles import StaticFiles # Serves Static Files Like CSS, JS & Images
 from fastapi.middleware.wsgi import WSGIMiddleware # Imports WSGI adapter to mount WSGI apps inside FastAPI
@@ -16,6 +17,7 @@ app = FastAPI(  title="Ryder's Checklist",
 app.include_router(admin_router, prefix="/admin", tags=["Admin"])# Adds the Admin router to the main app, prefixing all its routes with "/admin".
 app.include_router(user_router, prefix="/user", tags=["User"])# Adds the User router to the main app, prefixing all its routes with "/user"
 app.include_router(vision_router, prefix="/vision", tags=["Vision"]) # Adds the Vision router to the main app, prefixing all its routes with "/vision"
+app.include_router(activity_router, prefix="/activity", tags=["Activity"]) # Adds the Activity router to the main app, prefixing all its routes with "/activity"
 
 app.mount("/static", StaticFiles(directory="static"), name="static") # Mounts the 'static' Files directory making it accessible via '/static' URL 
 templates = Jinja2Templates(directory=Path(__file__).parent.parent/"templates")  # Sets up Jinja2Templates for dynamic HTML rendering from templates folder
