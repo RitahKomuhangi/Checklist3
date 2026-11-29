@@ -14,17 +14,6 @@ class Admin(Base):
      email = Column(String, unique=True)  # Adds an email column that stores strings & ensures its unique
      password = Column(String)  # Adds a password column that stores strings 
 
-# ORM Model representing a row in the "User" table
-class User(Base):
-    __tablename__ = "User" # Table name in the database
-
-    # Primary identification
-    id = Column(Integer, primary_key=True, index=True) # Primary Key marks the id column as a unique identifier while index.
-    first_name = Column(String)  # Adds a first name column that stores strings
-    last_name = Column(String)  # Adds a last name column that stores strings
-    face_image = Column(LargeBinary, nullable=True)  # Stores saved face image bytes in the database
-
-
 # HIERACHY MODELS    
 # ORM Model representing a row in the "Seasons" table
 class Season(Base):

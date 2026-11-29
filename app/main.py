@@ -1,7 +1,5 @@
 from fastapi import FastAPI, Request # Imports FastAPI class to create the main app instance
 from routes.admin_routes import router as admin_router # Imports Admin router instance from the admin_routes module and renames it as admin_router
-from routes.user_routes import router as user_router # Imports User router instance from the user_routes module and renames it as user_router
-from routes.vision_routes import router as vision_router # Imports Vision router instance from the vision_routes module and renames it as vision_router
 from routes.activity_routes import router as activity_router # Imports Activity router instance from the activity_routes module and renames it as activity_router
 from routes.ui_routes import router as ui_router # Imports UI router instance from the ui_routes module and renames it as ui_router
 from routes.admin_log_routes import router as admin_log_router # Imports admin_log router instance from the admin_log_routes module and renames it as admin_log_router
@@ -18,8 +16,6 @@ app = FastAPI(  title="Ryder's Checklist",
 
 # Registers routers for different features
 app.include_router(admin_router, prefix="/admin", tags=["Admin"])# Adds the Admin router to the main app, prefixing all its routes with "/admin".
-app.include_router(user_router, prefix="/user", tags=["User"])# Adds the User router to the main app, prefixing all its routes with "/user"
-app.include_router(vision_router, prefix="/vision", tags=["Vision"]) # Adds the Vision router to the main app, prefixing all its routes with "/vision"
 app.include_router(activity_router, prefix="/activity", tags=["Activity"]) # Adds the Activity router to the main app, prefixing all its routes with "/activity"
 app.include_router(ui_router, prefix="/UI", tags=["UI"]) # Adds the UI router to the main app, prefixing all its routes with "/ui"
 app.include_router(admin_log_router, prefix="/main", tags=["Admin_Log"]) # Adds the UI router to the main app, prefixing all its routes with "/ui"

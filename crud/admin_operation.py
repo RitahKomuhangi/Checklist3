@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session # Imports SQLAlchemy Session for DB operations, and loading strategies for relationships
-from models.models import Admin, User # Imports all SQLAlchemy ORM models
+from models.models import Admin  # Imports all SQLAlchemy ORM models
 from schemas.schemas import Create_AdminUser # Imports Pydantic schemas for request validation and response formatting
 
 # ADMIN OPERATIONS
