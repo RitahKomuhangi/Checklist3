@@ -4,6 +4,7 @@ from database.database import get_db, engine, Base # Imports database configurat
 from crud.admin_operation import AdminUserCRUD # Imports CRUD operations for database interaction
 from schemas.schemas import AdminUser, Create_AdminUser, Read_Adminuser # Imports schema models for request validation and response serialization
 from typing import List # Imports typing for Type hinting support
+from config.pwd_handler import PWDHandler # Imports password handler for hashing and strength check
 
 # Initializes CRUD operation classes
 Base.metadata.create_all(bind=engine) # Creates all database tables based on the models if not yet present
@@ -21,16 +22,22 @@ def get_admin_users(db: Session = Depends(get_db)): # Injects DB Session depende
         raise HTTPException(status_code=500, detail=str(e)) # Handles unexpected errors and returns HTTP 500
                                        
 # Route to create a new admin user in the database
-@router.post("/admin_user", response_model=AdminUser) # POST /admin_user/ with repsonse using Pydantic schema
-def register_admin_user(new_user: AdminUser, db: Session = Depends(get_db)): # Injects Db Session dependency
-    exisiting = acrud.get_admin_user_by_email(db, new_user.email) # Checks if user already exists
-    if exisiting:
-        raise HTTPException(status_code=400, detail="User Account already exists") # One email should be used by one user
-    
-    try:
-        return acrud.register_admin_user(db, new_user) # Calls crud function to register new admin user and add them to  database
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))  # Handles any unexpected database or logic errors
+@router.post("/admin_user", response_model=Read_Adminuser) # POST /admin/admin_user creates admin via JSON/Swagger
+def register_admin_user(new_user: Create_AdminUser, db: Session = Depends(get_db)): # Accepts first_name, last_name, email, password
+    existing = acrud.get_admin_user_by_email(db, new_user.email) # Checks if admin email already exists
+    if existing: # Prevents duplicate email accounts
+        raise HTTPException(status_code=400, detail="User Account already exists") # Returns 400 error in Swagger/API
+
+    if not PWDHandler.validate_password_strength(new_user.password): # Checks password strength rules
+        raise HTTPException(status_code=400, detail="Password is too weak") # Returns 400 error if weak
+
+    user_with_hash = Create_AdminUser( # Builds copy with hashed password
+        first_name=new_user.first_name, # Keeps first name
+        last_name=new_user.last_name, # Keeps last name
+        email=new_user.email, # Keeps email
+        password=PWDHandler.hash_password(new_user.password), # Replaces plain password with bcrypt hash
+    )
+    return acrud.register_admin_user(db, user_with_hash) # Saves admin to DB and returns Read_Adminuserr(e))  # Handles any unexpected database or logic errors
 
 # Route to delete an admin user identified by email
 @router.delete("/admin_user/{email}", response_model=AdminUser) # DELETE /admin_user/{email} removes an admin user 
@@ -47,3 +54,4 @@ def delete_all_admin_users(db: Session = Depends(get_db)):
     if not deleted_users:
         raise HTTPException(status_code=404, detail="Users arent found for deletion") # Raises error if users aren't found
     return deleted_users # Returns the deleted user
+
