@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles # Serves Static Files Like CSS, JS &
 from fastapi.middleware.wsgi import WSGIMiddleware # Imports WSGI adapter to mount WSGI apps inside FastAPI
 from fastapi.responses import HTMLResponse, RedirectResponse  # For returning HTML content in the welcome route
 from pathlib import Path # Provides object-oriented file system paths
+from fastapi.middleware.cors import CORSMiddleware # Imports CORS to enable communication beteween frontend and backend
 
 app = FastAPI(  title="Ryder's Checklist",
     description="Fast API Edition", # Initializes the FastAPI application
@@ -31,3 +32,17 @@ templates = Jinja2Templates(directory=Path(__file__).parent.parent/"templates") 
 @app.get("/", response_class=RedirectResponse) # Handles GET requests to "/"
 def home():
     return RedirectResponse(url="/main/", status_code=307) # Redirects browser to "/admin"
+
+# Domains allowed to make requests to the backend
+origins = [
+    "*",   # Local dev server
+]
+
+#CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,      # Allows requests from these origins
+    allow_credentials=True,     # Allows cookies and authentication headers
+    allow_methods=["*"],        # Allows all HTTP methods 
+    allow_headers=["*"],        # Allows all headers
+)

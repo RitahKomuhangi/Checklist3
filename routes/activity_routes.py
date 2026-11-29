@@ -171,3 +171,19 @@ def delete_activity(name: str, db: Session = Depends(get_db)): # Accepts name pa
         raise # Preserves 404 if activity isn't found
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) # Handles unexpected errors and returns HTTP 500
+
+# # BULK ACTIVITIES ROUTES
+# # Route to create bulk activities in the database
+# @router.post("/activities/bulk", response_model=List[ReadActivity], response_model_exclude_none=True) # POST /activities/bulk creates multiple activities at once 
+# def create_bulk_activities(activities: CreateBulkActivities, db: Session = Depends(get_db)): # Accepts bulk activities data and injects DB session dependency
+#     try:
+#         return accrud.create_bulk_activities(db, activities) # Calls CRUD function to create all activities together
+#     except ValueError as ve:
+#         db.rollback() # Rolls back changes on invalid input
+#         raise HTTPException(status_code=400, detail=str(ve)) # Handles bad input
+#     except HTTPException:
+#         db.rollback() # Rolls back changes on HTTP exceptions from CRUD
+#         raise # Preserves 400, 404, and 409 HTTP exceptions from CRUD
+#     except Exception as e:
+#         db.rollback() # Rolls back changes on unexpected errors
+#         raise HTTPException(status_code=500, detail=str(e)) # Handles unexpected DB or logic errors

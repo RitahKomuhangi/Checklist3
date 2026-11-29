@@ -87,3 +87,20 @@ class ReadActivity(ActivityBase):
     model_config = ConfigDict(from_attributes=True, populate_by_name=True, exclude_none=True)
 
 # ReadSubCategory.model_rebuild()
+
+# # Bulk Activity Schemas
+# # Creates a class that inherits from BaseModel and determines the bulk activity model ensuring required fields are included and valid. 
+# class BulkActivity(BaseModel):
+#     season_name: str # Ensures season name is provided as a string
+#     day_name: str # Ensures day name is provided as a string
+
+# # Creates a class that inherits from BaseModel and determines the create activity model to use in the Create Bulk Activities Model
+# class CreateBActivity(BaseModel):
+#     name: str = Field(..., min_length=1) # Name Field Declared as a non-empty string
+
+# # Creates a class that inherits everything from the bulk activity Class and creates a list of bulk activities
+# class CreateBulkActivities(BulkActivity):
+#     activities: List[CreateBActivity] = Field(..., min_length=1) # A list of activities ensuring at least one is provided
+# # CreateBulkQuestions.model_rebuild()
+
+

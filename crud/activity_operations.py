@@ -119,46 +119,106 @@ class ActivityCRUD:
         season_id = None # Initializes season_id to None
         day_id = None # Initializes day_id to None
 
-        # Checks if the  Season with the given name exists
+        # Checks if the Season with the given name exists
         if activity.season_name:
-            season = db.query(Season).filter(Season.name == activity.season_name).first()
+            season = db.query(Season).filter(Season.name == activity.season_name).first() # Queries Season by name
             if not season:
-                raise HTTPException(status_code=404, detail="Season not found")
-            season_id = season.id
+                raise HTTPException(status_code=404, detail="Season not found") # Raises 404 if Season does not exist
+            season_id = season.id # Stores resolved Season primary key
 
-        # Checks if the Day with the given name exists
+        # Checks if the Day with the given name exists (scoped to season_id if provided)
         if activity.day_name:
-            day = db.query(Day).filter(Day.name == activity.day_name).first()
+            day_query = db.query(Day).filter(Day.name == activity.day_name) # Starts Day query by name
+            if season_id is not None:
+                day_query = day_query.filter(Day.season_id == season_id) # Narrows Day lookup to the matching Season
+            day = day_query.first() # Retrieves the matching Day or None
             if not day:
-                raise HTTPException(status_code=404, detail="Day not found")
-            day_id = day.id
+                raise HTTPException(status_code=404, detail="Day not found") # Raises 404 if Day does not exist
+            day_id = day.id # Stores resolved Day primary key
 
         # Raises ValueError if no valid Day was resolved
         if not day_id:
-            raise ValueError("An Activity must belong to a Day.")
+            raise ValueError("An Activity must belong to a Day.") # Ensures an Activity always has a Day
 
         # Validates that the Day belongs to the specified Season
         if season_id and day.season_id != season_id:
             raise HTTPException(
                 status_code=400,
                 detail=f"Day '{activity.day_name}' does not belong to Season '{activity.season_name}'"
-            )
+            ) # Rejects mismatched Season and Day
 
         # Checks if an activity with the same name already exists under the same Season and Day
         existing_activity = db.query(Activity).filter(
             Activity.name == activity.name,
             Activity.season_id == day.season_id,
             Activity.day_id == day.id,
-        ).first()
+        ).first() # Checks for duplicate activity within the same Season and Day
         if existing_activity:
-            raise HTTPException(status_code=409, detail="Activity already exists under the same Season and Day.")
+            raise HTTPException(status_code=409, detail="Activity already exists under the same Season and Day.") # Raises 409 conflict on duplicate
 
         # Creates new Activity ORM instance linked to Season and Day
-        new_activity = Activity(name=activity.name, day_id=day.id, season_id=day.season_id)
+        new_activity = Activity(name=activity.name, day_id=day.id, season_id=day.season_id) # Instantiates Activity ORM model
         db.add(new_activity) # Adds new activity object to the current database session
         db.commit() # Commits the session to save the new activity permanently
         db.refresh(new_activity) # Refreshes the new_activity object to get auto-generated fields like id
         return new_activity # Returns newly created activity instance with id
+
+    # # Function to create multiple activities at once under a Season and Day
+    # def create_bulk_activities(self, db: Session, bulk_data):
+    #     season_id = None # Initializes season_id to None
+
+    #     # Checks if the Season with the given name exists
+    #     if bulk_data.season_name:
+    #         season = db.query(Season).filter(Season.name == bulk_data.season_name).first() # Queries Season by name
+    #         if not season:
+    #             raise HTTPException(status_code=404, detail="Season not found") # Raises 404 if Season does not exist
+    #         season_id = season.id # Stores resolved Season primary key
+
+    #     # Checks if the Day with the given name exists (scoped to season_id if provided)
+    #     day_query = db.query(Day).filter(Day.name == bulk_data.day_name) # Starts Day query by name
+    #     if season_id is not None:
+    #         day_query = day_query.filter(Day.season_id == season_id) # Narrows Day lookup to the matching Season
+    #     day = day_query.first() # Retrieves the matching Day or None
+    #     if not day:
+    #         raise HTTPException(status_code=404, detail="Day not found") # Raises 404 if Day does not exist
+
+    #     # Validates that the Day belongs to the specified Season
+    #     if season_id and day.season_id != season_id:
+    #         raise HTTPException(
+    #             status_code=400,
+    #             detail=f"Day '{bulk_data.day_name}' does not belong to Season '{bulk_data.season_name}'"
+    #         ) # Rejects mismatched Season and Day
+
+    #     requested_names = [item.name for item in bulk_data.activities] # Collects all requested activity names
+
+    #     # Checks for duplicate names within the bulk payload itself
+    #     if len(requested_names) != len(set(requested_names)):
+    #         raise HTTPException(status_code=400, detail="Duplicate activity names in bulk request.") # Rejects duplicate names in the same request
+
+    #     # Checks if any requested activity already exists under the same Season and Day
+    #     existing_activities = db.query(Activity).filter(
+    #         Activity.name.in_(requested_names),
+    #         Activity.season_id == day.season_id,
+    #         Activity.day_id == day.id,
+    #     ).all() # Queries existing matching activities in one query
+    #     if existing_activities:
+    #         raise HTTPException(status_code=409, detail="One or more activities already exist under the same Season and Day.") # Raises 409 conflict if any already exist
+
+    #     new_activities = [] # List to collect newly created Activity ORM instances
+
+    #     # Creates Activity ORM instances for every item in the bulk request
+    #     for item in bulk_data.activities:
+    #         new_activity = Activity(name=item.name, day_id=day.id, season_id=day.season_id) # Instantiates Activity ORM model
+    #         db.add(new_activity) # Adds new activity object to the current database session
+    #         new_activities.append(new_activity) # Appends instance to list
+
+    #     db.commit() # Commits all new activities in a single transaction
+
+    #     # Refreshes each created activity to populate auto-generated fields like id
+    #     for act in new_activities:
+    #         db.refresh(act) # Refreshes activity instance from DB
+
+    #     return new_activities # Returns list of all newly created activities
 
     # Function to get all activities from the database with active database session as parameter
     def get_all_activities(self, db: Session):
